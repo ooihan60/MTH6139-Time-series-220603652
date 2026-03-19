@@ -1,0 +1,82 @@
+---
+title: "MTH6139 Time Series" 
+subtitle: "Coursework 1 -- 220603652" 
+author: "Ooi Han Lim" 
+date: "Spring term 2025" 
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    theme: spacelab 
+    highlight: tango
+---
+ 
+```{r, echo=FALSE}
+# This code will display the QMUL logo at the top right of the page
+# Do not change this code
+htmltools::img(src = knitr::image_uri("images/QMlogo.png"),
+               alt = 'logo',
+               style = 'position:absolute; top:0; right:0; padding:10px; width:20%;')
+```
+
+# Section 1: Analysis and Forecasting of Airline Passenger Numbers Using Prophet 
+
+## 1.1 Dataset
+
+This project analyses a time series of monthly airline passenger numbers. The dataset was taken from an open source called KAGGLE. The data spans from 1949 to 1960, and provides 144 monthly observations. The variable represents the total number of passengers recorded each month.
+
+## 1.2 Data Preparation
+The data set was imported from a CSV file which contained monthly airline passenger numbers. It originally had two variables, the month and the number of passengers and to use the data with prophet I had to convert it into the required format. The month variable was converted into a date format by assigning the first day of each month.The data was then organised into a dataframe with two columns, ds for the date and y for the number of passengers.
+.
+```{r, warning=FALSE, message=FALSE}
+library(prophet)
+library(readr)
+library(dplyr)
+library(ggplot2)
+
+flight_data <- read_csv("AirPassengers.csv", show_col_types = FALSE)
+
+flight_df <- data.frame(
+  ds = as.Date(paste0(flight_data$Month, "-01")),
+  y = flight_data[["#Passengers"]]
+)
+
+head(flight_df)
+```
+
+## 1.3 Explanatory Analysis
+
+The plot shows monthly airline passenger numbers over time. There is an upward trend, which shows that the number of passengers are increasing steadily over time. There is also a seasonal pattern. The number of passengers tend to peak at the middle of each year and is lower at the beginning and the end of the year. This pattern repeats every year, which shows consistent yearly seasonality. The size of the fluctuations increase over the years which means the variability increases with the level of the series and this is shown by the increasing gap between the peaks and the troughs. This increasing trend and seasonality makes it suitable to use Prophet. 
+
+```{r, warning=FALSE, message=FALSE}
+ggplot(flight_df, aes(x = ds, y = y)) +
+  geom_line() +
+  labs(
+    title = "Monthly Airline Passengers",
+    x = "Date",
+    y = "Passengers"
+  )
+```
+
+## 1.4 Prophet Model
+
+The Prophet model is used to forecast future airline passenger numbers. It is suitable for this dataset because it shows both a clear upward trend and a seasonal pattern. This allows the model to capture long-term growth as well as regular monthly changes in passenger numbers.
+
+```{r, warning=FALSE, message=FALSE}
+flight_model <- prophet(flight_df)
+
+future_dates <- make_future_dataframe(flight_model, periods = 24, freq = "month")
+
+forecast <- predict(flight_model, future_dates)
+
+plot(flight_model, forecast)
+prophet_plot_components(flight_model, forecast)
+```
+
+## 1.5 Forecast Results
+
+The forecast produced by the Prophet model suggests that airline passenger numbers will continue to increase over the next two years. It also keeps the seasonal pattern seen in the original data, with peaks and troughs occurring at similar times each year. This shows that the model has captured both the upward trend and the seasonal behaviour of the series. From the plot, the trend increases steadily over time which indicates continued growth in passengers. The yearly component also shows a clear seasonal pattern, with higher values in the middle of the year and lower values at the beginning and the end. Overall, the forecast looks reasonable as it follows the same structure as the historical data .
+
+## 1.6 Conclusion
+
+In conclusion, the Prophet model provides a useful way to analyse and forecast airline passenger data. The series shows two features, an upward trend of passengers and yearly seasonal pattern. Prophet is able to capture both of these and produce forecasts that follow the same general structure as the historical data. Overall, this project shows that Prophet is suited to time series data with trend and seasonality.
